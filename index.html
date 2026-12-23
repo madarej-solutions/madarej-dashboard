@@ -1214,7 +1214,7 @@ function pendingAnnouncementsHtml(){
 function mailPage(){
   const R=ROLES[ROLE];
   const isManager=ROLES[ROLE].pages==='all';
-  let html=qzBanner()+perfBanner()+certBanner()+announcementsHtml()+(isManager?pendingAnnouncementsHtml():'')+`
+  let html=qzBanner()+perfBanner()+certBanner()+kwCard()+wkFocusCard()+announcementsHtml()+(isManager?pendingAnnouncementsHtml():'')+`
  <div class="row">
   <div class="card" style="border-right:3px solid var(--gold)">
    <h3>📬 صباح الخير يا ${R.name} — مهامك اليوم</h3>
@@ -2089,7 +2089,7 @@ function cyberPage(){
 pages.cyber={t:'🛡️ الأمن السيبراني',h:cyberPage};
 
 /* ---------- nav & render ---------- */
-const order=[['me','👤','صفحتي'],['mail','📬','بريد اليوم'],['quiz','🧪','اختبار الأسبوع'],['perf','📈','الأداء الأسبوعي'],['admin','⚙️','إدارة الفريق'],['certs','🎓','الشهادات'],['report','📄','تقرير الأداء'],['board','🏆','لوحة الصدارة'],['intel','🧠','ذكاء المحتوى (AI)'],['alerts','🔔','التنبيهات الذكية'],['opportunity','🛰️','رادار الفرص'],['bank','🪝','بنك الخطافات والردود'],['overview','📊','النظرة التنفيذية'],['audience','👥','ذكاء الجمهور'],['content','📝','ذكاء المحتوى'],['listening','📡','الاستماع الاجتماعي'],['competitive','⚔️','ذكاء المنافسين'],['campaigns','🎯','ذكاء الحملات'],['journey','🧭','رحلة العميل'],['ai','🤖','الذكاء والتنبؤ'],['strategy','♟️','البطاقة الاستراتيجية'],['team','👥','تشغيل الفريق'],
+const order=[['me','👤','صفحتي'],['mail','📬','بريد اليوم'],['quiz','🧪','اختبار الأسبوع'],['perf','📈','الأداء الأسبوعي'],['admin','⚙️','إدارة الفريق'],['certs','🎓','الشهادات'],['platrep','📊','تقرير المنصات'],['report','📄','تقرير الأداء'],['board','🏆','لوحة الصدارة'],['intel','🧠','ذكاء المحتوى (AI)'],['alerts','🔔','التنبيهات الذكية'],['opportunity','🛰️','رادار الفرص'],['bank','🪝','بنك الخطافات والردود'],['overview','📊','النظرة التنفيذية'],['audience','👥','ذكاء الجمهور'],['content','📝','ذكاء المحتوى'],['listening','📡','الاستماع الاجتماعي'],['competitive','⚔️','ذكاء المنافسين'],['campaigns','🎯','ذكاء الحملات'],['journey','🧭','رحلة العميل'],['ai','🤖','الذكاء والتنبؤ'],['strategy','♟️','البطاقة الاستراتيجية'],['team','👥','تشغيل الفريق'],
 'الأمن والامتثال',['cyber','🛡️','الأمن السيبراني'],
 'مؤشرات المنصات — كل قناة على حدة',
 ...PLATS.map(cf=>[cf.key,cf.icon,cf.name])];
@@ -2207,7 +2207,14 @@ function buildNav(){
     nav.appendChild(b);
   });
 }
-function loginAs(r){
+async function loginAs(r){
+  if(PL.blocked&&document.getElementById('plOv'))return;
+  ROLE=r;document.getElementById('login').style.display='none';
+  const st=await plCheck();
+  if(st.required&&!st.signed){PL.blocked=true;PL.step='form';PL.err=st.failed?'تعذّر التحقق من حالة التعهد، حاول مجددًا.':'';plShow();return;}
+  PL.blocked=false;loginAs0(r);
+}
+function loginAs0(r){
   ROLE=r;
   document.getElementById('login').style.display='none';
   buildNav();
@@ -2217,6 +2224,7 @@ function logout(){PF.card=null;PF.team=null;PF.week=null;sb.auth.signOut();MY_ME
 let CURRENT='overview';
 const LIVE_PAGES=['board','intel','alerts','me','opportunity'];
 function render(k){
+  if(PL.blocked)return;
   if(!allowed(k))k=ROLES[ROLE].home;
   CURRENT=k;
   document.getElementById('pageTitle').textContent=pages[k].t;
@@ -2513,7 +2521,7 @@ function perfMineHtml(){
    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div style="font-size:42px;font-weight:800;color:${pfCol(k.pct)}">${k.pct}%</div><div style="flex:1;min-width:180px">${pfPill(k.pct)}<div style="margin-top:8px">${pfBar(k.pct)}</div><div class="foot" style="margin-top:6px">المنشورات ${s.done}/${s.req} · التفاعل ${s.eng}/${s.tgt}</div></div></div>
    <table><tr><th>المنصة</th><th>المنشورات</th><th>التفاعل</th><th>المطلوب لكل منشور</th><th>النسبة</th></tr>
    ${k.platforms.map(p=>`<tr><td class="b">${qzEsc(PF_PLAT[p.platform]||p.platform)}</td><td>${p.done}/${p.req}</td><td>${p.eng}/${p.eng_target}</td><td>${p.per_post_target}</td><td><b style="color:${pfCol(p.pct)}">${p.pct}%</b></td></tr>`).join('')}</table>
-   <div class="foot">النسبة = 60% عدد المنشورات + 40% التفاعل مقابل المطلوب. المطلوب لكل منشور يزيد 5 تفاعلات كل أسبوع. أقل من 70% يُحسب إخفاقًا، و3 أسابيع متتالية تعني إنذارًا رسميًا. المنشورات المرفوضة لا تُحتسب.</div>`}
+   <div class="foot">النسبة = 70% عدد المنشورات + 30% التفاعل مقابل المطلوب. المطلوب لكل منشور ثابت حاليًا (X ولينكد إن 3، إنستغرام وسناب 5، تيك توك 10، خرائط قوقل 1). أقل من 70% يُحسب إخفاقًا، و3 أسابيع متتالية تعني إنذارًا رسميًا. المنشورات المرفوضة لا تُحتسب.</div>`}
    ${bl.length?`<div class="insight" style="margin-top:10px">🎯 <b>ملاحقة المنافسين:</b> ${bl.join(' · ')}</div>`:''}</div>
   ${isCur?`<div class="card"><h3>➕ سجّلي منشورًا</h3>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
@@ -2638,7 +2646,7 @@ function adminPage(){
      <td style="white-space:nowrap"><button class="btn gh" onclick="admEdit('${m.id}')">تعديل</button> <button class="btn gh" onclick="admTasks('${m.id}')">المهام</button> ${m.role==='owner'?'':`<button class="btn gh" onclick="admToggle('${m.id}',${m.is_active})">${m.is_active?'تعطيل':'تفعيل'}</button>`}</td></tr>`;}).join('')}</table>
    <div class="foot">التعطيل يمنع دخول العضو دون حذف بياناته. الحذف النهائي غير متاح من هنا حفاظًا على السجل.</div></div>
   ${ADM.mode==='new'||ADM.mode==='edit'?admFormHtml():''}${ADM.mode==='tasks'?admTasksHtml():''}
-  ${admAnnHtml()}`;}
+  ${kwAdmHtml()}${pledgeAdmHtml()}${admAnnHtml()}`;}
 function admFormHtml(){
   const m=ADM.mode==='edit'?admMember(ADM.id):null;const isNew=!m;
   const roles=ADM_ROLES.concat(m&&m.role==='owner'?[['owner','المدير العام']]:[]);
@@ -2655,6 +2663,7 @@ function admFormHtml(){
     <label class="foot">بداية التدريب<input class="inp" id="am_ts" type="date" value="${m&&m.training_start?m.training_start:''}"></label>
     <label class="foot">نهاية التدريب<input class="inp" id="am_te" type="date" value="${m&&m.training_end?m.training_end:''}"></label>
     <label class="foot">التخصص في الشهادة<input class="inp" id="am_spec" placeholder="مثال: الأمن السيبراني" value="${m&&m.training_specialty?qzEsc(m.training_specialty):''}"></label>
+    <div class="foot" style="grid-column:1/-1">🔑 مدن كلمات الصيد لهذا العضو (اتركها فارغة لكل المدن):<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px">${KW_CITIES.map(c=>`<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" class="amCity" value="${c}" ${m&&(m.kw_cities||[]).includes(c)?'checked':''}> ${c}</label>`).join('')}</div></div>
     <label class="foot">صياغة الشهادة<select class="inp" id="am_gen"><option value="f" ${!m||m.cert_gender!=='m'?'selected':''}>مؤنثة</option><option value="m" ${m&&m.cert_gender==='m'?'selected':''}>مذكرة</option></select></label></div>
    ${isNew?'<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:10px"><input type="checkbox" id="am_tpl" checked> تجهيز مهام جاهزة حسب المنصات المختارة (يمكن تعديلها بعد الحفظ)</label>':''}
    <button class="btn" onclick="admSaveMember()">${isNew?'إضافة العضو':'حفظ التعديلات'}</button> <button class="btn gh" onclick="admClose()">إلغاء</button>
@@ -2666,7 +2675,7 @@ async function admSaveMember(){
   const v=id=>document.getElementById(id).value.trim();
   const first=v('am_first'),last=v('am_last'),email=v('am_email').toLowerCase(),role=document.getElementById('am_role').value,icon=v('am_icon');
   const plats=[...document.querySelectorAll('.amPlat:checked')].map(c=>c.value);
-  const ts=document.getElementById('am_ts').value||null,te=document.getElementById('am_te').value||null,spec=v('am_spec')||null,gen=document.getElementById('am_gen').value;
+  const ts=document.getElementById('am_ts').value||null,te=document.getElementById('am_te').value||null,spec=v('am_spec')||null,gen=document.getElementById('am_gen').value,kcs=[...document.querySelectorAll('.amCity:checked')].map(c=>c.value);
   if(ts&&te&&te<ts){admMsg(false,'نهاية التدريب قبل بدايته.');return render('admin');}
   if(!first){admMsg(false,'الاسم الأول مطلوب.');return render('admin');}
   const isNew=ADM.mode==='new';
@@ -2676,10 +2685,10 @@ async function admSaveMember(){
     if(isNew){
       const tpl=document.getElementById('am_tpl');
       const tasks=(role==='creator'&&tpl&&tpl.checked)?admGeneral().concat(admTemplate(plats,[]).slice(0,50)):[];
-      const {error}=await sb.from('social_members').insert({organization_id:ORG_ID,email:email,display_name:first,last_name:last||null,role:role,platform_keys:plats,home_page:home,icon:icon||null,is_active:true,invited_at:new Date().toISOString(),tasks:tasks,training_start:ts,training_end:te,training_specialty:spec,cert_gender:gen});
+      const {error}=await sb.from('social_members').insert({organization_id:ORG_ID,email:email,display_name:first,last_name:last||null,role:role,platform_keys:plats,home_page:home,icon:icon||null,is_active:true,invited_at:new Date().toISOString(),tasks:tasks,training_start:ts,training_end:te,training_specialty:spec,cert_gender:gen,kw_cities:kcs.length?kcs:null});
       if(error)throw error;admMsg(true,'✓ أُضيف '+first+(tasks.length?' مع '+tasks.length+' مهمة جاهزة':'')+'، ويقدر يدخل الآن بإيميله.');
     }else{
-      const m=admMember(ADM.id);const upd={display_name:first,last_name:last||null,platform_keys:plats,icon:icon||null,training_start:ts,training_end:te,training_specialty:spec,cert_gender:gen};
+      const m=admMember(ADM.id);const upd={display_name:first,last_name:last||null,platform_keys:plats,icon:icon||null,training_start:ts,training_end:te,training_specialty:spec,cert_gender:gen,kw_cities:kcs.length?kcs:null};
       if(m.role!=='owner'){upd.role=role;if(role!==m.role)upd.home_page=home;}
       const {error}=await sb.from('social_members').update(upd).eq('id',ADM.id);if(error)throw error;admMsg(true,'✓ حُفظت تعديلات '+first);
     }
@@ -2908,6 +2917,325 @@ function certsPage(){
   ${nodates.length?`<div class="card"><h3>⚠️ متدربون بلا تاريخ انتهاء</h3><div class="foot">لن يصلك تنبيه شهادتهم قبل تحديد التواريخ من «إدارة الفريق ← تعديل»:</div><div style="margin-top:6px">${nodates.map(m=>`<span class="chip">${certX(m.display_name+' '+(m.last_name||''))}</span> `).join('')}</div></div>`:''}
   ${certPrevHtml()}`;}
 pages.certs={t:'🎓 الشهادات',h:certsPage};
+
+/* ========== 📝 تعهد المتدرب الإلزامي — يوقّعه مرة واحدة قبل فتح أي صفحة، ويصل PDF لإيميله ولنا ========== */
+const PL={ver:1,blocked:false,st:null,busy:false,err:'',step:'form',sig:false,list:null,loading:false,msg:'',done:null,prev:null};
+const PL_CLAUSES=[
+['أولًا: الغرض والقبول','أقرّ أنا الموقّع/ة أدناه بأنني التحقتُ ببرنامج التدريب لدى «مدارج للاستشارات الإدارية والمالية» (ويُشار إليها فيما يلي بـ«مدارج»)، وأنني قرأتُ هذا التعهد كاملًا وفهمتُ جميع بنوده، وأوافق عليها موافقةً حرّة ودون إكراه، وأن توقيعي الإلكتروني عليه له حجّية التوقيع الخطي وفق نظام التعاملات الإلكترونية في المملكة العربية السعودية.'],
+['ثانيًا: السرّية وعدم الإفصاح','أتعهد بالمحافظة التامة على سرّية كل ما أطّلع عليه أو أحصل عليه بسبب التدريب، ويشمل ذلك دون حصر: بيانات العملاء وحساباتهم ومحادثاتهم وأرقامهم وعقودهم وأسعارهم، وخطط مدارج وأساليب عملها ونماذجها وقوالبها وبنك الأفكار والمحتوى والتقارير، وبيانات لوحة التحكم وأرقامها وكل ما فيها، وبيانات زملائي في الفريق. ولا أُفصح عن شيء من ذلك لأي شخص أو جهة داخل المنشأة أو خارجها، بأي وسيلة (نسخ، تصوير شاشة، رسائل، مشاركة شاشة، رفع على أدوات ذكاء اصطناعي خارجية أو مواقع)، إلا بإذن كتابي مسبق من الإدارة. ويستمر هذا الالتزام طوال فترة التدريب وبعد انتهائها لمدة خمس (5) سنوات، وبلا حدّ زمني فيما يخص بيانات العملاء والبيانات الشخصية.'],
+['ثالثًا: حماية الحسابات والأنظمة','أحافظ على بيانات دخولي وأنا المسؤول/ة الوحيد/ة عنها، ولا أشاركها مع أحد ولا أسمح لأحد باستخدام حسابي أو جهازي أثناء عملي. ولا أدخل إلى أي حساب أو نظام أو بيانات لم تُمنح لي صلاحيتها، ولا أحاول تجاوز الصلاحيات أو اختراق أو تعطيل أو تعديل أي نظام أو لوحة أو قاعدة بيانات. وأُبلغ الإدارة فورًا عن أي اشتباه في اختراق أو تسريب أو فقدان جهاز أو كلمة مرور. وأُقرّ بعلمي بأن الدخول غير المشروع وتسريب البيانات يعدّان جريمة يعاقب عليها نظام مكافحة الجرائم المعلوماتية ونظام حماية البيانات الشخصية في المملكة.'],
+['رابعًا: الملكية الفكرية','كل ما أنتجه أو أشارك في إنتاجه أثناء التدريب أو بسببه — من محتوى ونصوص وتصاميم وفيديوهات وأفكار وحملات وتحليلات وتقارير وقوالب وبيانات — هو ملك خالص لمدارج أو لعملائها بحسب الحال، وأتنازل عن أي حق لي فيه، ولا أنسخه ولا أحتفظ به لاستعمال شخصي أو تجاري ولا أنشره باسمي ولا أستخدمه لدى جهة أخرى، ولا أُدرجه في معرض أعمالي أو سيرتي إلا بإذن كتابي من الإدارة وبالصيغة التي توافق عليها. وأتعهد بأن أعمالي أصيلة وغير منقولة، ولا أنتهك حقوق ملكية فكرية لأحد (صور، خطوط، موسيقى، نصوص)، وأتحمل مسؤولية ما يخالف ذلك.'],
+['خامسًا: عدم التعامل مع عملاء مدارج ومنافسيها','طوال فترة التدريب ولمدة اثني عشر (12) شهرًا بعد انتهائها: لا أتواصل مع عملاء مدارج أو عملائها المحتملين أو من تعرّفت عليهم بسبب عملي لعرض خدمات منافسة أو تحويلهم إلى جهة أخرى أو إلى نفسي، ولا أستقطب أو أحرّض أحدًا من فريق مدارج على ترك العمل، ولا أعمل لدى جهة منافسة مباشرة لمدارج في الخدمات نفسها بالاستفادة من معلوماتها أو عملائها. ولا ألتزم لأي عميل بوعد أو سعر أو موعد باسم مدارج دون موافقة الإدارة.'],
+['سادسًا: الجدّية والالتزام بالعمل','أتعهد بأداء المهام المسندة إليّ بجدّية وأمانة وجودة وفي مواعيدها، وبالالتزام بجدول العمل وساعاته والرد على التواصل خلال المدة المحددة، وبالحضور والمشاركة في الاجتماعات والاختبارات الأسبوعية، وبتسجيل أرقامي ومنشوراتي وتفاعلها في لوحة التحكم بدقة وصدق في وقتها. وأعلم أن الأداء الأسبوعي يُقاس ويُعرض على الإدارة، وأن تكرار التقصير قد يؤدي إلى الإنذار أو الإيقاف أو إنهاء التدريب دون التزام على مدارج، وأنني أُبلغ الإدارة مسبقًا وبشكل مبرَّر عن أي غياب أو تأخر.'],
+['سابعًا: الصدق والنزاهة','لا أُدخل بيانات أو أرقامًا أو روابط أو لقطات أو تقارير غير صحيحة أو مبالغًا فيها أو منقولة من غيري، ولا أشتري تفاعلًا أو متابعين أو أحتال على مؤشرات الأداء، ولا أنتحل صفة أحد، ولا أقدّم أعمال غيري على أنها أعمالي. وأعلم أن أي تلاعب بالبيانات يُعدّ مخالفة جسيمة تُنهي التدريب فورًا وقد تترتب عليها مسؤولية.'],
+['ثامنًا: السلوك المهني وحسابات التواصل','ألتزم بالأخلاق المهنية والاحترام مع الزملاء والعملاء والجمهور، وبالأنظمة والآداب العامة في المملكة. ولا أنشر على حسابات العملاء أو حسابات مدارج ما لم يُعتمد، ولا أتناول في حساباتي الشخصية أي معلومة عن مدارج أو عملائها أو عملي، ولا أُدلي بتصريح باسم مدارج. ولا أستخدم حسابات العملاء أو مدارج أو بياناتها لأي غرض شخصي أو لغير ما كلفتُ به. وأمتنع عن نشر أي محتوى مسيء أو مخالف للأنظمة أو يضر بسمعة مدارج أو عملائها.'],
+['تاسعًا: أدوات الذكاء الاصطناعي والبرمجيات','لا أُدخل بيانات العملاء أو بيانات مدارج غير المنشورة في أدوات ذكاء اصطناعي أو خدمات خارجية إلا ما تسمح به الإدارة صراحةً، وأراجع كل ما تنتجه الأدوات قبل اعتماده وأتحمل مسؤولية صحته وملاءمته. ولا أُثبّت برامج أو إضافات غير موثوقة على جهاز العمل أو أستخدم برامج مقرصنة.'],
+['عاشرًا: التسليم عند الانتهاء','عند انتهاء التدريب أو إيقافه لأي سبب: أُسلّم فورًا كل ما بحوزتي من ملفات ومواد وكلمات مرور وصلاحيات وأجهزة تخص مدارج أو عملاءها، وأحذف ما حُفظ منها على أجهزتي وحساباتي الشخصية، وأتوقف عن الدخول إلى أي نظام لها. ولا أحتفظ بنسخ منها.'],
+['حادي عشر: المسؤولية والإجراءات','أقرّ بأن أي إخلال بهذا التعهد يمنح مدارج الحق في إنهاء التدريب فورًا وسحب الصلاحيات وحجب الشهادة، وفي المطالبة بالتعويض عن كل ضرر مباشر يلحق بها أو بعملائها، وفي رفع الشكوى أمام الجهات المختصة واتخاذ كافة الإجراءات النظامية. وأعلم أن لمدارج الحق في الاحتفاظ بنسخة موقّعة من هذا التعهد وبسجلات الدخول والنشاط على لوحة التحكم لأغراض الرقابة والتحقق.'],
+['ثاني عشر: طبيعة العلاقة والنظام المطبّق','أقرّ بأن هذا التعهد لا ينشئ علاقة عمل ولا يترتب عليه أجر أو حقوق وظيفية، وأن علاقتي بمدارج علاقة تدريب فقط، وأن بنود السرّية والملكية الفكرية وعدم التعامل مع العملاء تبقى سارية بعد انتهاء التدريب كما هو مبيّن أعلاه. ويخضع هذا التعهد لأنظمة المملكة العربية السعودية، وتختص بالنظر في أي نزاع بشأنه الجهات القضائية المختصة في مدينة الرياض. وإذا تعذّر تنفيذ أي بند منه لا يؤثر ذلك في بقية البنود.']];
+const PL_ACKS=['قرأتُ التعهد كاملًا وفهمتُ جميع بنوده وأوافق عليها.','أتعهد بالسرّية التامة لبيانات مدارج وعملائها أثناء التدريب وبعده.','أقرّ بأن كل ما أنتجه ملك لمدارج أو لعملائها، ولا أستخدمه إلا بإذن كتابي.','أتعهد بعدم مشاركة حسابي أو الدخول إلى ما لم يُمنح لي، وبصدق ما أُدخله من بيانات.','أعلم أن الإخلال بالتعهد يعرّضني للإنهاء الفوري والمساءلة النظامية.'];
+const PL_INTRO='تعهد والتزام متدرب';
+function plText(){return PL_INTRO+'\n\n'+PL_CLAUSES.map(c=>c[0]+'\n'+c[1]).join('\n\n')+'\n\nالإقرارات:\n'+PL_ACKS.map((a,i)=>(i+1)+'. '+a).join('\n');}
+function plIsTrainee(){const r=ROLES[ROLE];return !!r&&(r.roleType==='creator'||r.roleType==='security');}
+function plX(s){return qzEsc(s);}
+/* ---------- بوابة الدخول ---------- */
+async function plCheck(){
+  if(!ROLES[ROLE]||!plIsTrainee())return {required:false,signed:true};
+  try{const {data,error}=await sb.rpc('pledge_status',{p_version:PL.ver});if(error)throw error;return data||{required:true,signed:false};}
+  catch(e){return {required:true,signed:false,failed:true};}}
+/* ---------- نافذة التوقيع ---------- */
+function plShow(){
+  let o=document.getElementById('plOv');if(!o){o=document.createElement('div');o.id='plOv';document.body.appendChild(o);}
+  o.style.cssText='position:fixed;inset:0;z-index:100000;background:var(--bg,#0f1b2d);overflow:auto;padding:14px;font-family:inherit';
+  const r=ROLES[ROLE];
+  if(PL.step==='done'){o.innerHTML=`<div class="card" style="max-width:560px;margin:60px auto;text-align:center"><h2>✅ تم توقيع التعهد</h2><div class="foot" style="margin:10px 0 16px">${PL.done&&PL.done.mailed?'أُرسلت نسخة PDF موقّعة إلى إيميلك وإلينا.':'حُفظ تعهدك. '+plX(PL.done&&PL.done.mailErr||'')}</div><button class="btn" onclick="plEnter()">الدخول إلى اللوحة</button></div>`;return;}
+  o.innerHTML=`<div style="max-width:780px;margin:0 auto"><div class="card" style="border-right:3px solid var(--gold)"><h2 style="margin:0 0 4px">📝 ${PL_INTRO}</h2><div class="foot">مرحبًا ${plX(r.name)} — يجب قراءة التعهد وتوقيعه مرة واحدة قبل فتح أي صفحة في اللوحة. ستصلك وتصلنا نسخة PDF موقّعة على الإيميل.</div></div>
+  <div class="card" id="plBox" style="max-height:46vh;overflow:auto;line-height:1.95;font-size:13.5px">${PL_CLAUSES.map(c=>`<h3 style="margin:12px 0 4px;color:var(--gold)">${c[0]}</h3><div>${c[1]}</div>`).join('')}<div id="plEnd" class="foot" style="margin-top:14px">— نهاية التعهد —</div></div>
+  <div class="foot" id="plHint" style="margin:-4px 4px 8px">⬇ مرّر حتى نهاية النص لتفعيل التوقيع.</div>
+  <div class="card" id="plSignBox" style="opacity:.45;pointer-events:none">
+   ${PL_ACKS.map((a,i)=>`<label style="display:flex;gap:8px;margin-bottom:8px;font-size:13px;cursor:pointer"><input type="checkbox" class="plAck" onchange="plVal()"> ${a}</label>`).join('')}
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px">
+    <label class="foot">اكتب اسمك الكامل كما في الهوية<input class="inp" id="plName" oninput="plVal()" placeholder="الاسم الثلاثي على الأقل"></label>
+    <div><div class="foot">التوقيع بالإصبع أو الماوس <button class="btn gh" style="padding:2px 10px" onclick="plClear()">مسح</button></div><canvas id="plCv" width="520" height="170" style="width:100%;height:120px;background:#fff;border-radius:10px;touch-action:none;border:1px solid var(--ring)"></canvas></div></div>
+   ${PL.err?`<div class="insight" style="border-right-color:var(--crit);margin-top:10px">${plX(PL.err)}</div>`:''}
+   <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="plGo" disabled onclick="plSubmit()">${PL.busy?'⏳ يوقّع ويرسل...':'✍️ أوقّع وأتعهد'}</button><button class="btn gh" onclick="PL.blocked=false;logout();plHide()">خروج</button></div></div></div>`;
+  plPad();const bx=document.getElementById('plBox');if(bx)bx.addEventListener('scroll',plScroll);setTimeout(plScroll,50);}
+function plHide(){const o=document.getElementById('plOv');if(o)o.remove();}
+function plScroll(){const b=document.getElementById('plBox');if(!b)return;if(b.scrollTop+b.clientHeight>=b.scrollHeight-8){const s=document.getElementById('plSignBox');s.style.opacity=1;s.style.pointerEvents='auto';const h=document.getElementById('plHint');if(h)h.style.display='none';}}
+function plPad(){
+  const cv=document.getElementById('plCv');if(!cv)return;const c=cv.getContext('2d');c.lineWidth=3;c.lineCap='round';c.strokeStyle='#10243f';PL.sig=false;let dr=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();const t=e.touches?e.touches[0]:e;return [(t.clientX-r.left)*cv.width/r.width,(t.clientY-r.top)*cv.height/r.height];};
+  const st=e=>{e.preventDefault();dr=true;const [x,y]=pt(e);c.beginPath();c.moveTo(x,y);c.lineTo(x+.1,y+.1);c.stroke();};
+  const mv=e=>{if(!dr)return;e.preventDefault();const [x,y]=pt(e);c.lineTo(x,y);c.stroke();PL.sig=true;plVal();};
+  const en=()=>{dr=false;};
+  cv.addEventListener('mousedown',st);cv.addEventListener('mousemove',mv);window.addEventListener('mouseup',en);
+  cv.addEventListener('touchstart',st,{passive:false});cv.addEventListener('touchmove',mv,{passive:false});cv.addEventListener('touchend',en);}
+function plClear(){const cv=document.getElementById('plCv');cv.getContext('2d').clearRect(0,0,cv.width,cv.height);PL.sig=false;plVal();}
+function plVal(){const ok=[...document.querySelectorAll('.plAck')].every(x=>x.checked)&&(document.getElementById('plName').value.trim().split(/\s+/).length>=3)&&PL.sig&&!PL.busy;const g=document.getElementById('plGo');if(g)g.disabled=!ok;}
+/* ---------- نسخة PDF ---------- */
+function plDoc(d){
+  const sd=new Date(d.signed_at);const when=sd.toLocaleString('ar-SA',{timeZone:'Asia/Riyadh'});
+  return `<div dir="rtl" style="width:794px;box-sizing:border-box;background:#fff;color:#1b3050;padding:44px 56px;font-family:'Readex Pro',Tahoma,Arial,sans-serif">
+  <div style="text-align:center;border-bottom:2px solid #d9ab4e;padding-bottom:14px;margin-bottom:18px"><img src="${CERT_LOGO_TOP}" style="width:150px"><div style="font-size:26px;font-weight:700;margin-top:10px">${PL_INTRO}</div><div style="font-size:11px;color:#6a788d;margin-top:4px">مدارج للاستشارات الإدارية والمالية</div></div>
+  <div style="display:flex;gap:10px;margin-bottom:16px;font-size:12px"><div style="flex:1;background:#f7f9fb;border:1px solid #e2e5e9;border-radius:8px;padding:8px 12px"><div style="color:#6a788d;font-size:10px">المتدرب/ة</div><b>${plX(d.name)}</b></div><div style="flex:1;background:#f7f9fb;border:1px solid #e2e5e9;border-radius:8px;padding:8px 12px"><div style="color:#6a788d;font-size:10px">الإيميل</div><b dir="ltr">${plX(d.email)}</b></div><div style="flex:1;background:#f7f9fb;border:1px solid #e2e5e9;border-radius:8px;padding:8px 12px"><div style="color:#6a788d;font-size:10px">تاريخ التوقيع</div><b>${plX(when)}</b></div></div>
+  ${(d.clauses||PL_CLAUSES).map(c=>`<div class="plb" style="margin-bottom:10px"><div style="font-weight:700;color:#c58f27;font-size:12.5px;margin-bottom:2px">${c[0]}</div><div style="font-size:11.5px;line-height:1.85;color:#2c3e55">${c[1]}</div></div>`).join('')}
+  <div style="font-weight:700;color:#c58f27;font-size:12.5px;margin:12px 0 4px">الإقرارات</div>${PL_ACKS.map(a=>`<div style="font-size:11.5px;margin-bottom:3px">☑ ${a}</div>`).join('')}
+  <div style="display:flex;gap:30px;margin-top:22px;align-items:flex-end;border-top:1px solid #e2e5e9;padding-top:14px"><div style="flex:1"><div style="font-size:10px;color:#6a788d">الاسم المكتوب عند التوقيع</div><div style="font-size:16px;font-weight:700">${plX(d.typed_name)}</div><div style="font-size:9.5px;color:#6a788d;margin-top:8px">وُقّع إلكترونيًا عبر لوحة مدارج · رقم السجل: <span dir="ltr">${plX(String(d.id||'').slice(0,8))}</span></div></div><div style="width:240px"><div style="font-size:10px;color:#6a788d">التوقيع</div><img src="${d.signature}" style="width:240px;height:80px;object-fit:contain;border-bottom:1px solid #1b3050"></div></div></div>`;}
+async function plPdf(d){
+  await certLibs();
+  const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff';host.innerHTML=plDoc(d);document.body.appendChild(host);
+  try{
+    try{await document.fonts.load("700 20px 'Readex Pro'");await document.fonts.load("400 14px 'Readex Pro'");await document.fonts.ready;}catch(e){}
+    await Promise.all([...host.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;})));
+    const cv=await window.html2canvas(host.firstElementChild,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+    const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'pt',format:'a4',compress:true});
+    const pw=595.28,ph=841.89,sc=cv.width/794,ratio=pw/cv.width;
+    const root=host.firstElementChild,rt=root.getBoundingClientRect().top;
+    const bots=[...root.children].map(e=>e.getBoundingClientRect().bottom-rt-6).sort((a,b)=>a-b);
+    const pageCss=ph/(pw/794),total=cv.height/sc;let start=0,first=true;
+    while(start<total-1){let end=Math.min(start+pageCss,total);if(end<total){const c=bots.filter(b=>b<=end&&b>start+pageCss*0.4);if(c.length)end=c[c.length-1];}
+      const y=Math.round(start*sc),h=Math.max(1,Math.round((end-start)*sc));const p=document.createElement('canvas');p.width=cv.width;p.height=h;const x=p.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,p.width,h);x.drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+      if(!first)pdf.addPage();pdf.addImage(p.toDataURL('image/jpeg',0.92),'JPEG',0,0,pw,h*ratio);first=false;start=end;}
+    return pdf.output('datauristring').split(',')[1];
+  }finally{host.remove();}}
+async function plMail(d){
+  const pdf=await plPdf(d);
+  const {data,error}=await sb.functions.invoke('send-pledge',{body:{pledge_id:d.id,pdf_base64:pdf}});
+  if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error;}catch(x){}throw new Error(m);}
+  if(data&&data.ok===false)throw new Error(data.error);}
+async function plSubmit(){
+  if(PL.busy)return;PL.err='';
+  const name=document.getElementById('plName').value.trim(),cv=document.getElementById('plCv');
+  PL.busy=true;const g=document.getElementById('plGo');if(g){g.disabled=true;g.textContent='⏳ يوقّع ويرسل...';}
+  const sig=cv.toDataURL('image/png');
+  try{
+    const {data,error}=await sb.rpc('pledge_sign',{p_version:PL.ver,p_name:name,p_signature:sig,p_text:plText(),p_ua:navigator.userAgent});
+    if(error)throw error;
+    PL.blocked=false;PL.done={mailed:false};
+    try{await plMail({id:data.id,name:data.name,email:data.email,typed_name:data.typed_name,signed_at:data.signed_at,signature:sig});PL.done.mailed=true;}
+    catch(e){PL.done.mailErr='(تعذّر إرسال الإيميل الآن: '+((e&&e.message)||e)+' — سيعيد المدير إرساله.)';}
+    PL.step='done';PL.busy=false;plShow();
+  }catch(e){PL.busy=false;PL.err='تعذّر حفظ التوقيع: '+((e&&e.message)||e);plShow();}}
+function plEnter(){plHide();PL.step='form';loginAs0(ROLE);}
+/* ---------- للمدير: قائمة التعهدات ---------- */
+async function plLoadList(){
+  if(PL.loading)return;PL.loading=true;
+  try{const {data,error}=await sb.rpc('pledge_overview',{p_version:PL.ver});if(error)throw error;PL.list=data||[];}catch(e){PL.list=[];PL.msg='تعذّر تحميل التعهدات: '+((e&&e.message)||e);}
+  PL.loading=false;if(CURRENT==='admin')render('admin');}
+function pledgeAdmHtml(){
+  if(!admIsMgr())return '';if(!PL.list&&!PL.loading)plLoadList();
+  const L=PL.list||[];const un=L.filter(x=>!x.pledge_id).length;
+  return `<div class="card"><h3>📝 تعهدات المتدربين <span class="foot">${un?un+' لم يوقّعوا بعد':'الكل وقّع ✓'}</span></h3>
+  <div class="foot" style="margin-bottom:8px">كل متدرب يوقّع مرة واحدة عند أول دخول، ولا تُفتح له أي صفحة قبل ذلك. تصلنا نسخة PDF على الإيميل.</div>${PL.msg?`<div class="insight" style="border-right-color:var(--crit)">${plX(PL.msg)}</div>`:''}
+  ${L.length?`<table><tr><th>المتدرب</th><th>الحالة</th><th>وقت التوقيع</th><th>الإيميل</th><th></th></tr>${L.map(x=>`<tr><td class="b">${plX(x.name)}</td><td>${x.pledge_id?'<span class="pill pg">وقّع</span>':'<span class="pill pb">لم يوقّع — اللوحة مقفلة عليه</span>'}</td><td>${x.signed_at?plX(new Date(x.signed_at).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh'})):'—'}</td><td>${x.pledge_id?(x.emailed_at?'أُرسل ✓':'لم يُرسل'):'—'}</td><td style="white-space:nowrap">${x.pledge_id?`<button class="btn gh" onclick="plView('${x.pledge_id}')">عرض</button> <button class="btn gh" onclick="plResend('${x.pledge_id}')">${x.emailed_at?'إعادة إرسال':'إرسال'}</button>`:''}</td></tr>`).join('')}</table>`:'<div class="foot">لا متدربين.</div>'}
+  ${PL.prev?`<div style="position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9999;overflow:auto;padding:16px" onclick="if(event.target===this){PL.prev=null;render('admin')}"><div style="max-width:794px;margin:0 auto;background:#fff"><div style="padding:8px;text-align:center"><button class="btn" onclick="PL.prev=null;render('admin')">إغلاق</button></div>${plDoc(PL.prev)}</div></div>`:''}</div>`;}
+async function plFetch(id){const {data,error}=await sb.rpc('pledge_get',{p_id:id});if(error)throw error;return data;}
+async function plView(id){try{PL.prev=await plFetch(id);render('admin');}catch(e){PL.msg='تعذّر العرض: '+e.message;render('admin');}}
+async function plResend(id){
+  if(!confirm('إرسال نسخة التعهد الموقّعة بالإيميل (للمتدرب ولنا)؟'))return;
+  try{const d=await plFetch(id);await plMail(d);PL.msg='';alert('✓ أُرسلت نسخة التعهد.');PL.list=null;}catch(e){PL.msg='تعذّر الإرسال: '+((e&&e.message)||e);}
+  render('admin');}
+
+/* ========== 🔑 كلمات اليوم + سجل الصيد (جهات مؤهلة) + حصة المتسوق الخفي + إدارة الكلمات الموسمية ========== */
+const KW={me:null,hunt:null,loading:false,all:null,allLoading:false,open:false,err:'',form:null,busy:false,formErr:'',terms:null,rep:null,termMsg:''};
+const KW_CITIES=['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','الأحساء','بريدة','الطائف','أبها','تبوك','حائل','جازان','نجران','ينبع','الجبيل','خميس مشيط','عنيزة'];
+function kwEsc(s){return qzEsc(s==null?'':s);}
+function kwMaps(p,c){return 'https://www.google.com/maps/search/'+encodeURIComponent(p+' '+c);}
+function kwCopy(t){try{navigator.clipboard.writeText(t);}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(x){}a.remove();}}
+function kwCsv(name,rows){
+  const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const b=new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function kwRefresh(){const el=document.getElementById('kwBox');if(el)el.innerHTML=kwInner();}
+async function kwLoadMe(){
+  if(KW.loading)return;KW.loading=true;
+  try{const [a,b]=await Promise.all([sb.rpc('kw_today'),sb.rpc('hunt_today')]);if(a.error)throw a.error;KW.me=a.data;KW.hunt=b.error?{rows:[],quota:5,week_ms:0,week_hunt:0}:b.data;}catch(e){KW.me={error:(e&&e.message)||String(e)};}
+  KW.loading=false;kwRefresh();}
+async function kwHuntReload(){try{const {data}=await sb.rpc('hunt_today');if(data)KW.hunt=data;}catch(e){}kwRefresh();}
+function kwOpen(kind,i){const k=kind+i;KW.form=KW.form===k?null:k;KW.formErr='';kwRefresh();}
+function kwErr(e){const m=(e&&e.message)||String(e);if(/duplicate/.test(m))return 'هذه الجهة مسجّلة سابقًا (لدى أحد الزملاء أو لديك).';if(/bad_name/.test(m))return 'اكتبي اسم الجهة.';if(/no_contact/.test(m))return 'سجّلي وسيلة تواصل (جوال أو إيميل أو حساب).';return 'تعذّر الحفظ: '+m;}
+async function kwSave(kind,i){
+  if(KW.busy)return;const g=id=>(document.getElementById(id)||{}).value||'';
+  const row=((KW.me||{})[kind]||[])[i]||{};
+  const br=g('kf_br');
+  KW.busy=true;KW.formErr='';
+  try{const {error}=await sb.rpc('hunt_add',{p_kind:kind,p_phrase:row.phrase||null,p_city:row.city||null,p_name:g('kf_name'),p_ecity:g('kf_city'),p_person:g('kf_person')||null,p_contact:g('kf_contact'),p_branches:br===''?null:br==='1',p_notes:g('kf_notes')||null});
+    if(error)throw error;KW.form=null;await kwHuntReload();}
+  catch(e){KW.formErr=kwErr(e);}
+  KW.busy=false;kwRefresh();}
+async function kwDel(id){if(!confirm('حذف هذه الجهة؟'))return;try{await sb.rpc('hunt_delete',{p_id:id});}catch(e){}await kwHuntReload();}
+function kwFormHtml(kind,i){
+  const row=((KW.me||{})[kind]||[])[i]||{};
+  return `<div style="background:var(--surface2);border:1px solid var(--ring);border-radius:10px;padding:10px;margin:6px 0">
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+    <input class="inp" id="kf_name" placeholder="اسم الجهة *">
+    <select class="inp" id="kf_city">${KW_CITIES.map(c=>`<option ${c===row.city?'selected':''}>${c}</option>`).join('')}</select>
+    <input class="inp" id="kf_person" placeholder="اسم المسؤول (إن عُرف)">
+    <input class="inp" id="kf_contact" placeholder="جوال / إيميل / حساب *" dir="auto">
+    <select class="inp" id="kf_br"><option value="">هل لها فروع؟ لا أعرف</option><option value="1">لها فروع</option><option value="0">فرع واحد</option></select></div>
+   <textarea class="inp" id="kf_notes" rows="2" placeholder="ملاحظات (نشاطها، وضع خدمتها، سبب الترشيح)" style="margin-top:8px"></textarea>
+   ${KW.formErr?`<div class="insight" style="border-right-color:var(--crit);margin-top:6px">${kwEsc(KW.formErr)}</div>`:''}
+   <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" ${KW.busy?'disabled':''} onclick="kwSave('${kind}',${i})">${KW.busy?'⏳':'حفظ الجهة'}</button><button class="btn gh" onclick="kwOpen('${kind}',${i})">إلغاء</button></div></div>`;}
+function kwRow(x,withCity,kind,i){
+  const q=withCity?x.phrase+' '+x.city:x;
+  const link=withCity?`<a class="btn gh" style="padding:2px 10px;text-decoration:none" target="_blank" rel="noopener" href="${kwMaps(x.phrase,x.city)}">🗺️ الخرائط</a>`:'';
+  const add=withCity?`<button class="btn" style="padding:2px 10px" onclick="kwOpen('${kind}',${i})">➕ وجدت جهة</button>`:'';
+  return `<div style="padding:7px 0;border-bottom:1px dashed var(--ring)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:150px"><b>${kwEsc(withCity?x.phrase:x)}</b>${withCity?` <span class="foot">· ${kwEsc(x.city)}</span>`:''}</span>${link}${add}<button class="btn gh" style="padding:2px 10px" onclick="kwCopy(${JSON.stringify(q).replace(/"/g,'&quot;')});this.textContent='✓ نُسخ'">نسخ</button></div>${KW.form===kind+i?kwFormHtml(kind,i):''}</div>`;}
+function kwQuotaHtml(){
+  const h=KW.hunt||{rows:[],quota:5,week_ms:0,week_hunt:0};const ms=h.rows.filter(r=>r.kind==='ms').length,hu=h.rows.filter(r=>r.kind==='hunt').length,q=h.quota||5,p=Math.min(100,Math.round(ms/q*100));
+  return `<div style="margin:8px 0 4px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>حصة اليوم: ${ms} من ${q} جهات للمتسوق الخفي</b><span class="foot">أعمال أخرى: ${hu} · هذا الأسبوع: ${h.week_ms||0} + ${h.week_hunt||0}</span></div><div style="height:8px;background:var(--surface2);border-radius:6px;overflow:hidden;margin-top:4px"><div style="height:100%;width:${p}%;background:${ms>=q?'var(--good)':'var(--gold)'}"></div></div></div>
+   ${h.rows.length?`<div style="margin-top:8px"><div class="foot">جهات سجّلتِها اليوم:</div>${h.rows.map(r=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--ring);font-size:12.5px"><span class="pill ${r.kind==='ms'?'pg':'pb'}">${r.kind==='ms'?'متسوق خفي':'أعمال'}</span><span style="flex:1"><b>${kwEsc(r.entity_name)}</b> · ${kwEsc(r.entity_city||'')} · ${kwEsc(r.contact_info)}</span><button class="btn gh" style="padding:0 8px" onclick="kwDel('${r.id}')">✕</button></div>`).join('')}</div>`:''}`;}
+function kwInner(){
+  const d=KW.me;if(!d)return '<div class="foot">⏳ يحمّل كلمات اليوم...</div>';
+  if(d.error)return '<div class="foot">تعذّر تحميل كلمات اليوم.</div>';
+  if(!d.trainee)return '';
+  if(!d.started)return `<div class="foot">تبدأ كلمات اليوم الجديدة من ${kwEsc(d.starts||'غدًا')}، وتتغيّر كل يوم.</div>`;
+  const sec=(t,sub,a,wc,kind)=>a&&a.length?`<h4 style="margin:12px 0 2px;color:var(--gold)">${t}</h4><div class="foot">${sub}</div>${a.map((x,i)=>kwRow(x,wc,kind,i)).join('')}`:'';
+  return `${kwQuotaHtml()}
+  ${sec('🕌 المتسوق الخفي: جمعيات وأوقاف وأعمال خيرية','ابحثي بكل كلمة في خرائط قوقل، وسجّلي كل جهة تجدينها بزر «وجدت جهة» مع المسؤول ووسيلة التواصل.',d.ms,true,'ms')}
+  ${sec('🎯 أعمال أخرى للصيد','منشآت تجارية وخدمية مرشّحة لعروض مدارج.',d.hunt,true,'hunt')}
+  ${sec('✍️ كلمات محتوى اليوم','اجعليها محور منشور أو فيديو أو تغريدة اليوم على منصتك.',d.content,false,'content')}
+  <div class="foot" style="margin-top:10px">كلماتك مختلفة عن زميلاتك، وتتجدد كل يوم. الجهة المكررة لا تُقبل، وتُرسل نتائجك للمدير.</div>`;}
+function kwCard(){
+  const r=ROLES[ROLE];if(!r||!(r.roleType==='creator'||r.roleType==='security'))return '';
+  if(!KW.me&&!KW.loading)kwLoadMe();
+  return `<div class="card" style="border-right:3px solid var(--gold);margin-bottom:12px"><h3>🔑 كلمات اليوم الجديدة</h3><div id="kwBox">${kwInner()}</div></div>`;}
+/* ---------- للمدير ---------- */
+async function kwLoadAll(){
+  if(KW.allLoading)return;KW.allLoading=true;
+  try{const [a,b,c]=await Promise.all([sb.rpc('kw_overview'),sb.rpc('hunt_report',{p_days:14}),sb.rpc('kw_terms_admin')]);if(a.error)throw a.error;KW.all=a.data;KW.rep=b.error?null:b.data;KW.terms=c.error?null:c.data;KW.err='';}catch(e){KW.all={rows:[]};KW.err=(e&&e.message)||String(e);}
+  KW.allLoading=false;if(CURRENT==='admin')render('admin');}
+async function kwExport(){try{const {data,error}=await sb.rpc('hunt_export',{p_days:60});if(error)throw error;kwCsv('hunt-entities.csv',[['التاريخ','المتدربة','النوع','الجهة','المدينة','المسؤول','التواصل','فروع','ملاحظات','الكلمة']].concat(data.map(r=>[r.day,r.by,r.kind==='ms'?'متسوق خفي':'أعمال',r.name,r.city,r.person,r.contact,r.branches==null?'':(r.branches?'نعم':'لا'),r.notes,r.phrase])));}catch(e){KW.err=(e&&e.message)||String(e);render('admin');}}
+async function kwTermAdd(){
+  const g=id=>document.getElementById(id).value.trim();
+  try{const {error}=await sb.rpc('kw_term_add',{p_kind:g('kt_kind'),p_phrase:g('kt_phrase'),p_start:g('kt_s')||null,p_end:g('kt_e')||null,p_label:g('kt_l')||null});if(error)throw error;KW.termMsg='✓ أُضيفت الكلمة.';KW.all=null;KW.terms=null;}catch(e){KW.termMsg='تعذّر الإضافة: '+((e&&e.message)||e);}
+  render('admin');}
+async function kwTermToggle(id,on){try{await sb.rpc('kw_term_toggle',{p_id:id,p_on:on});}catch(e){}KW.all=null;KW.terms=null;render('admin');}
+function kwAdmHtml(){
+  if(!admIsMgr())return '';if(!KW.all&&!KW.allLoading)kwLoadAll();
+  const A=KW.all,rows=(A&&A.rows)||[],R=KW.rep,T=KW.terms;
+  const kn={ms:'متسوق خفي',hunt:'أعمال',content:'محتوى'};
+  return `<div class="card"><h3>🔑 كلمات الصيد وسجل الجهات</h3>
+  <div class="foot">لكل متدرب يوميًا: 4 كلمات متسوق خفي + 4 أعمال أخرى + 3 كلمات محتوى، والحصة اليومية 5 جهات مؤهلة للمتسوق الخفي. تبدأ 24 ديسمبر.${KW.err?' · '+kwEsc(KW.err):''}</div>
+  ${R?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><span class="chip">آخر ${R.days} يومًا: ${R.total.ms} جهة متسوق خفي</span><span class="chip">${R.total.hunt} جهة أعمال</span><button class="btn gh" onclick="kwExport()">⬇ تصدير الجهات CSV</button></div>
+  <table><tr><th>المتدرب</th><th>متسوق خفي</th><th>أعمال</th><th>أيام نشاط</th><th>اليوم</th></tr>${R.members.map(m=>`<tr><td class="b">${kwEsc(m.name)}</td><td>${m.ms}</td><td>${m.hunt}</td><td>${m.days}</td><td>${m.today}</td></tr>`).join('')}</table>
+  ${R.top_phrases.length?`<div class="foot" style="margin-top:8px"><b>أنجح الكلمات:</b> ${R.top_phrases.map(x=>kwEsc(x.phrase)+' ('+x.n+')').join(' · ')}</div><div class="foot"><b>أنجح المدن:</b> ${R.top_cities.map(x=>kwEsc(x.city)+' ('+x.n+')').join(' · ')}</div>`:'<div class="foot" style="margin-top:8px">لا جهات مسجّلة بعد، تظهر هنا أنجح الكلمات والمدن بعد أول أيام الصيد.</div>'}`:''}
+  <div style="margin-top:10px"><button class="btn gh" onclick="KW.open=!KW.open;render('admin')">${KW.open?'إخفاء كلمات اليوم لكل متدرب':'عرض كلمات اليوم لكل متدرب'}</button></div>
+  ${KW.open&&rows.length?`<table style="margin-top:8px"><tr><th>المتدرب</th><th>المتسوق الخفي</th><th>أعمال أخرى</th><th>محتوى</th></tr>${rows.map(r=>`<tr><td class="b">${kwEsc(r.name)}</td><td>${(r.ms||[]).map(x=>kwEsc(x.phrase+' · '+x.city)).join('<br>')}</td><td>${(r.hunt||[]).map(x=>kwEsc(x.phrase+' · '+x.city)).join('<br>')}</td><td>${(r.content||[]).map(kwEsc).join('<br>')}</td></tr>`).join('')}</table>`:''}
+  <h4 style="margin:14px 0 4px;color:var(--gold)">➕ إضافة كلمة (عادية أو موسمية)</h4>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="inp" id="kt_kind" style="width:auto"><option value="ms">متسوق خفي</option><option value="hunt">أعمال أخرى</option><option value="content">محتوى</option></select><input class="inp" id="kt_phrase" placeholder="الكلمة" style="flex:2;min-width:160px"><label class="foot">من <input class="inp" id="kt_s" type="date"></label><label class="foot">إلى <input class="inp" id="kt_e" type="date"></label><input class="inp" id="kt_l" placeholder="الموسم (اختياري)" style="width:130px"><button class="btn" onclick="kwTermAdd()">إضافة</button></div>
+  <div class="foot">اترك التاريخين فارغين لكلمة دائمة، أو حدّدهما لكلمة موسمية تظهر في فترتها فقط.${KW.termMsg?' '+kwEsc(KW.termMsg):''}</div>
+  ${T?`<div class="foot" style="margin-top:6px">رصيد الكلمات: متسوق خفي ${(T.counts||{}).ms||0} · أعمال ${(T.counts||{}).hunt||0} · محتوى ${(T.counts||{}).content||0}</div><details style="margin-top:6px"><summary class="foot" style="cursor:pointer">آخر الكلمات المضافة</summary><table>${(T.recent||[]).slice(0,25).map(t=>`<tr${t.is_active?'':' style="opacity:.5"'}><td>${kn[t.kind]}</td><td class="b">${kwEsc(t.phrase)}</td><td class="foot">${t.season_start?kwEsc((t.season_label||'موسمية')+' '+t.season_start+' ← '+t.season_end):'دائمة'}</td><td><button class="btn gh" style="padding:0 8px" onclick="kwTermToggle(${t.id},${!t.is_active})">${t.is_active?'إيقاف':'تفعيل'}</button></td></tr>`).join('')}</table></details>`:''}</div>`;}
+
+/* ========== 📊 تقرير المنصات — أرقام حقيقية من المنشورات المسجّلة بروابطها (للمدير) ========== */
+const PR={data:null,loading:false,err:'',weeks:8};
+const PR_LBL={instagram:'إنستغرام',tiktok:'تيك توك',x:'X',snapchat:'سناب شات',linkedin:'لينكد إن',google_business:'خرائط قوقل',whatsapp:'واتساب',youtube:'يوتيوب'};
+function prX(s){return qzEsc(s==null?'':s);}
+async function prLoad(){
+  if(PR.loading)return;PR.loading=true;
+  try{const {data,error}=await sb.rpc('platform_report',{p_weeks:PR.weeks});if(error)throw error;PR.data=data;PR.err='';}catch(e){PR.err='تعذّر تحميل التقرير: '+((e&&e.message)||e);PR.data={platforms:[],members:[],weekly:[],targets:[],connected:{}};}
+  PR.loading=false;if(CURRENT==='platrep')render('platrep');}
+function prSet(w){PR.weeks=w;PR.data=null;render('platrep');}
+function prCsv(){const d=PR.data;if(!d)return;
+  kwCsv('platform-report.csv',[['المنصة','المنشورات','المعتمدة','بانتظار المراجعة','الإعجابات','التعليقات','المشاركات','إجمالي التفاعل','متوسط التفاعل','منشورات بلا تفاعل','عدد المتدربات']].concat(d.platforms.map(p=>[PR_LBL[p.platform]||p.platform,p.posts,p.approved,p.pending,p.likes,p.comments,p.shares,p.eng,p.avg_eng,p.zero,p.members])));}
+function prSpark(vals){const mx=Math.max(1,...vals);return `<span style="display:inline-flex;align-items:flex-end;gap:2px;height:22px">${vals.map(v=>`<i style="display:block;width:6px;height:${Math.max(2,Math.round(v/mx*22))}px;background:var(--gold);border-radius:2px"></i>`).join('')}</span>`;}
+function platrepPage(){
+  if(!admIsMgr())return '<div class="card"><div class="foot">هذه الصفحة للإدارة فقط.</div></div>';
+  if(!PR.data){prLoad();return '<div class="card"><div class="foot">⏳ يحمّل التقرير...</div></div>';}
+  const d=PR.data,P=d.platforms||[],W=d.weekly||[],T={};(d.targets||[]).forEach(t=>T[t.platform]=t);
+  const weeks=[...new Set(W.map(x=>x.week))].sort();
+  const tot=P.reduce((a,p)=>({posts:a.posts+p.posts,eng:a.eng+p.eng,pending:a.pending+p.pending,zero:a.zero+p.zero,approved:a.approved+p.approved}),{posts:0,eng:0,pending:0,zero:0,approved:0});
+  const noPost=Object.keys(T).filter(k=>!P.some(p=>p.platform===k));
+  const flags=[];
+  if(tot.pending>0)flags.push(`${tot.pending} منشورًا من ${tot.posts} لم تُراجع جودته بعد (تُحتسب في الدرجة الأسبوعية إلى أن يُرفض أو يُبلَّغ عنه).`);
+  if(tot.posts&&tot.zero/tot.posts>.5)flags.push(`${Math.round(tot.zero/tot.posts*100)}% من المنشورات المسجّلة بلا أي تفاعل.`);
+  (d.members||[]).filter(m=>m.max_one_day>=10).forEach(m=>flags.push(`${m.name} سجّلت ${m.max_one_day} منشورًا في يوم إدخال واحد على ${PR_LBL[m.platform]||m.platform}؛ غالبًا إدخال متراكم لمنشورات قديمة، يُنصح بمراجعتها.`));
+  if(noPost.length)flags.push('لا منشورات مسجّلة إطلاقًا على: '+noPost.map(k=>PR_LBL[k]||k).join('، ')+'.');
+  return `${PR.err?`<div class="insight" style="border-right-color:var(--crit)">${prX(PR.err)}</div>`:''}
+  <div class="card"><h3>📊 تقرير المنصات <span class="foot">آخر ${d.weeks} أسابيع (من ${prX(d.from)})</span></h3>
+   <div class="foot">كل رقم هنا من منشورات سجّلتها المتدربات يدويًا مع رابط كل منشور، وليس مسحوبًا تلقائيًا من المنصات نفسها. ${d.connected&&d.connected.channels?'':'لا توجد حسابات مربوطة بواجهات المنصات حاليًا، فالمتابعون والوصول والانطباعات الرسمية غير متوفرة بعد.'}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><span class="chip">${tot.posts} منشور</span><span class="chip">${tot.eng} تفاعل</span><span class="chip">${tot.approved} معتمد</span><span class="chip">${tot.pending} بانتظار المراجعة</span>
+    <select class="inp" style="width:auto" onchange="prSet(+this.value)">${[4,8,12].map(w=>`<option value="${w}" ${PR.weeks===w?'selected':''}>${w} أسابيع</option>`).join('')}</select><button class="btn gh" onclick="prCsv()">⬇ CSV</button><button class="btn gh" onclick="window.print()">🖨 طباعة</button></div>
+   ${flags.length?`<div class="insight" style="border-right-color:var(--warn)"><b>ملاحظات تحتاج انتباهك:</b><br>${flags.map(f=>'• '+prX(f)).join('<br>')}</div>`:''}</div>
+  ${P.length?P.map(p=>{const t=T[p.platform]||{};const ws=weeks.map(w=>{const r=W.find(x=>x.week===w&&x.platform===p.platform);return r?r.posts:0;});const need=(t.ppw||0)*d.weeks;
+   return `<div class="card"><h3>${prX(PR_LBL[p.platform]||p.platform)} <span class="foot">${prX(p.first)} ← ${prX(p.last)}</span></h3>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><span class="chip">${p.posts} منشور${need?` من ${need} مستهدف`:''}</span><span class="chip">${p.eng} تفاعل (👍 ${p.likes} · 💬 ${p.comments} · 🔁 ${p.shares})</span><span class="chip">متوسط ${p.avg_eng} للمنشور${t.base?` — الهدف ${t.base}`:''}</span><span class="chip">${p.zero} بلا تفاعل</span><span class="chip">عدد المتدربين: ${p.members}</span>${prSpark(ws)}</div>
+   <div class="foot">المراجعة: ${p.approved} معتمد · ${p.pending} بانتظار · ${p.rejected} غير مقبول</div>
+   ${(d.members||[]).filter(m=>m.platform===p.platform).length?`<table style="margin-top:6px"><tr><th>المتدرب</th><th>منشورات</th><th>تفاعل</th><th>بلا تفاعل</th></tr>${(d.members||[]).filter(m=>m.platform===p.platform).map(m=>`<tr><td class="b">${prX(m.name)}</td><td>${m.posts}</td><td>${m.eng}</td><td>${m.zero}</td></tr>`).join('')}</table>`:''}
+   ${(p.top||[]).length?`<div class="foot" style="margin-top:6px"><b>أعلى المنشورات:</b> ${(p.top||[]).map(x=>`<a href="${prX(x.url)}" target="_blank" rel="noopener">${prX(x.by)} · ${x.eng}</a>`).join(' | ')}</div>`:''}</div>`;}).join(''):'<div class="card"><div class="foot">لا منشورات مسجّلة في هذه الفترة.</div></div>'}
+  ${noPost.length?`<div class="card"><h3>منصات بلا أي منشور مسجّل</h3><div class="foot">${noPost.map(k=>prX(PR_LBL[k]||k)+' (المستهدف '+((T[k]||{}).ppw||0)+' أسبوعيًا)').join(' · ')}</div></div>`:''}`;}
+pages.platrep={t:'📊 تقرير المنصات',h:platrepPage};
+
+/* ===== محور الأسبوع + صفحة «ذكاء المحتوى» الحية (بيانات حقيقية) ===== */
+const WK_FOCUS=[
+ ['قصص نجاح وتجارب العملاء','قصة قصيرة عن مشروع أو عميل واحد: البداية، المشكلة، ما تغيّر.'],
+ ['نصائح عملية للمشاريع الصغيرة','نصيحة واحدة قابلة للتطبيق خلال يوم، بمثال.'],
+ ['التمويل والدعم','برنامج أو جهة دعم، من يستحقه، وكيف يتقدم.'],
+ ['أخطاء شائعة وكيف تُتجنَّب','خطأ واحد في كل منشور، مع بديله الصحيح.'],
+ ['كواليس العمل','لقطة من العمل اليومي: كيف تُنجَز الدراسة أو الاستشارة.'],
+ ['أسئلة وأجوبة','سؤال حقيقي من عميل أو متابع، وإجابته في منشور.'],
+ ['أرقام وحقائق من السوق','رقم واحد موثّق المصدر، وماذا يعني لصاحب المشروع.'],
+ ['التسويق للمشاريع','تكتيك تسويقي واحد: قبل وبعد، أو خطوة بخطوة.'],
+ ['الأمن الرقمي للمنشآت','خطر رقمي شائع على الأعمال، وكيف يُسدّ.'],
+ ['الأوقاف والقطاع غير الربحي','جودة الخدمة للأوقاف والجمعيات: ما الذي يقيسه المتسوق السري.'],
+ ['نماذج وقوالب جاهزة','قالب بسيط يحمّله المتابع: خطة، جدول، قائمة تحقق.'],
+ ['مراجعة الأسبوع','أبرز ما نُشر وأكثره تفاعلًا، وما تغيّره الأسبوع القادم.']];
+function wkFocusIdx(){const d=new Date();const t=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());const start=Date.UTC(2026,10,2);return Math.max(0,Math.floor((t-start)/(7*86400000)));}
+function wkFocusCard(){
+  const i=wkFocusIdx(),f=WK_FOCUS[i%WK_FOCUS.length],nx=WK_FOCUS[(i+1)%WK_FOCUS.length];
+  return `<div class="insight" style="border-right:3px solid var(--gold)"><b>🎯 محور هذا الأسبوع: ${f[0]}</b><div class="foot" style="margin-top:4px">${f[1]}</div><div class="foot">القادم: ${nx[0]}</div></div>`;}
+const CT={data:null,loading:false,err:''};
+async function ctLoad(){
+  if(CT.loading)return;CT.loading=true;CT.err='';
+  try{const {data,error}=await sb.rpc('content_me',{p_weeks:6});if(error)throw error;CT.data=data;}
+  catch(e){CT.err='تعذّر تحميل بيانات المحتوى. حاولي مرة أخرى.';}
+  CT.loading=false;if(typeof CURRENT!=='undefined'&&CURRENT==='content')render('content');}
+function ctPlat(p){return (typeof PF_PLAT!=='undefined'&&PF_PLAT[p])||p;}
+function ctEsc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function ctPage(){
+  if(CT.err)return `<div class="card"><h3>📝 ذكاء المحتوى</h3><div class="insight" style="border-right-color:var(--crit)">${ctEsc(CT.err)}</div><button class="btn gh" onclick="CT.err='';ctLoad()">إعادة المحاولة</button></div>`;
+  if(!CT.data){ctLoad();return '<div class="card"><div class="foot">⏳ يحمّل...</div></div>';}
+  const d=CT.data,team=d.scope==='team';
+  const avg=d.total?(d.engagement/d.total).toFixed(1):'0';
+  const zp=d.total?Math.round(100*d.zero_eng/d.total):0;
+  const best=(d.platforms||[]).slice().sort((a,b)=>b.avg-a.avg)[0];
+  const f=WK_FOCUS[wkFocusIdx()%WK_FOCUS.length];
+  const tips=[];
+  if(d.total&&zp>=50)tips.push(`${zp}% من المنشورات بلا أي تفاعل مسجَّل. إن كان التفاعل لم يُحدَّث بعد النشر، حدّثيه من صفحة الأداء الأسبوعي؛ وإن كان فعلًا صفرًا فجرّبي سؤالًا مباشرًا في أول سطر.`);
+  if(best&&best.posts>=3)tips.push(`أعلى متوسط تفاعل: ${ctPlat(best.platform)} (${best.avg} للمنشور).`);
+  const top=(d.top||[])[0];
+  if(top&&top.eng>0)tips.push(`أقوى منشور: ${ctPlat(top.platform)} بتاريخ ${top.date} وتفاعله ${top.eng}. أعيدي صياغة فكرته بزاوية جديدة هذا الأسبوع.`);
+  tips.push(`محور هذا الأسبوع: ${f[0]}. ${f[1]}`);
+  return `
+ <div class="row cols4">
+  ${[['منشورات آخر 6 أسابيع',d.total,team?'للفريق كله':'منشوراتك'],['إجمالي التفاعل',d.engagement,'متوسط '+avg+' للمنشور'],['بلا تفاعل',zp+'%',d.zero_eng+' منشور'],['أفضل منصة',best?ctPlat(best.platform):'—',best?best.avg+' للمنشور':'']].map(([l,v,s])=>`<div class="card kpi"><div class="l">${l}</div><div class="v" style="font-size:20px">${v}</div><div class="d">${s}</div></div>`).join('')}
+ </div>
+ <div class="row cols2e">
+  <div class="card"><h3>🧠 ما تقوله بياناتك هذا الأسبوع</h3>
+   ${tips.map(t=>`<div class="insight o">${t}</div>`).join('')}
+   <div class="foot">الأرقام من المنشورات المسجَّلة فعليًا بروابطها، وتتغير كلما سجّلتِ منشورًا أو حدّثتِ تفاعله.</div></div>
+  <div class="card"><h3>📅 الأسابيع</h3>
+   <table class="lb"><thead><tr><th>الأسبوع</th><th>المنشورات</th><th>التفاعل</th><th>بلا تفاعل</th></tr></thead><tbody>
+   ${(d.weeks||[]).map(w=>`<tr><td>${ctEsc(w.week)}</td><td>${w.posts}</td><td>${w.eng}</td><td>${w.zero}</td></tr>`).join('')||'<tr><td colspan="4" class="foot">لا توجد منشورات مسجَّلة بعد.</td></tr>'}
+   </tbody></table></div>
+ </div>
+ <div class="row cols2">
+  <div class="card"><h3>📶 حسب المنصة</h3>
+   <table class="lb"><thead><tr><th>المنصة</th><th>المنشورات</th><th>التفاعل</th><th>المتوسط</th></tr></thead><tbody>
+   ${(d.platforms||[]).map(p=>`<tr><td>${ctEsc(ctPlat(p.platform))}</td><td>${p.posts}</td><td>${p.eng}</td><td>${p.avg}</td></tr>`).join('')||'<tr><td colspan="4" class="foot">—</td></tr>'}
+   </tbody></table></div>
+  <div class="card"><h3>🏆 أعلى المنشورات تفاعلًا</h3>
+   <table class="lb"><thead><tr>${team?'<th>الاسم</th>':''}<th>المنصة</th><th>التاريخ</th><th>التفاعل</th><th></th></tr></thead><tbody>
+   ${(d.top||[]).map(p=>`<tr>${team?`<td>${ctEsc(p.by)}</td>`:''}<td>${ctEsc(ctPlat(p.platform))}</td><td>${ctEsc(p.date)}</td><td><b>${p.eng}</b></td><td>${p.url?`<a href="${ctEsc(p.url)}" target="_blank" rel="noopener">فتح</a>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="foot">—</td></tr>'}
+   </tbody></table></div>
+ </div>
+ <div class="row"><div class="card"><h3>🕘 آخر المنشورات المسجَّلة</h3>
+   <table class="lb"><thead><tr>${team?'<th>الاسم</th>':''}<th>المنصة</th><th>التاريخ</th><th>التفاعل</th><th>الحالة</th><th></th></tr></thead><tbody>
+   ${(d.latest||[]).map(p=>`<tr>${team?`<td>${ctEsc(p.by)}</td>`:''}<td>${ctEsc(ctPlat(p.platform))}</td><td>${ctEsc(p.date)}</td><td>${p.eng}</td><td>${p.status==='approved'?'معتمد':p.status==='pending'?'بانتظار المراجعة':ctEsc(p.status)}</td><td>${p.url?`<a href="${ctEsc(p.url)}" target="_blank" rel="noopener">فتح</a>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="foot">—</td></tr>'}
+   </tbody></table>
+   <button class="btn gh" style="margin-top:8px" onclick="CT.data=null;ctLoad()">🔄 تحديث</button></div></div>`;
+}
+pages.content={t:'📝 ذكاء المحتوى',h:ctPage};
 
 document.getElementById('lemail').addEventListener('keydown',ev=>{if(ev.key==='Enter')sendMagicLink();});
 </script>
