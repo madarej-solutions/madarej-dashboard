@@ -3237,6 +3237,92 @@ function ctPage(){
 }
 pages.content={t:'📝 ذكاء المحتوى',h:ctPage};
 
+/* ===== ربط المنصات: استيراد ملفات التحليلات الرسمية + مزامنة API ===== */
+const IM={platform:'x',rows:null,fname:'',map:null,total:0,msg:'',err:'',busy:false,cfg:null,res:null};
+const IM_PLATS=[['x','X (تويتر)'],['instagram','إنستغرام'],['tiktok','تيك توك'],['linkedin','لينكد إن'],['snapchat','سناب شات'],['google_business','خرائط قوقل']];
+const IM_HOW={
+ x:'من analytics.x.com: Tweets ثم Export data، وحدّد المدة (حتى 90 يومًا لكل ملف).',
+ instagram:'من Meta Business Suite: Insights ثم Content ثم Export data (CSV).',
+ tiktok:'من TikTok Studio: Analytics ثم Content ثم Download data.',
+ linkedin:'من صفحة الشركة: Analytics ثم Updates ثم Export. إن كان الملف Excel احفظيه CSV.',
+ snapchat:'من Snapchat Business Manager أو Public Profile Insights: تصدير CSV للقصص.',
+ google_business:'من ملف النشاط التجاري: الأداء ثم التنزيل. ملفات قوقل لا تحمل رابط المنشور غالبًا، فاستخدميها للمقارنة فقط.'};
+function imNorm(h){return String(h||'').toLowerCase().replace(/[\s_\-\.\(\)\/:"'’]/g,'').replace(/[\u064B-\u065F\u0640]/g,'');}
+const IM_COLS={
+ url:['tweetpermalink','permalink','postlink','postlinkurl','videolink','link','url','posturl','videourl','رابط','رابطالمنشور','رابطالتغريدة','رابطالفيديو'],
+ id:['tweetid','postid','videoid'],
+ likes:['likes','like','likecount','reactions','إعجابات','الإعجابات','اعجابات'],
+ comments:['comments','comment','replies','reply','commentcount','تعليقات','التعليقات','ردود'],
+ shares:['shares','share','reposts','repost','retweets','retweet','sharecount','مشاركات','المشاركات','إعادةالنشر'],
+ views:['views','videoviews','plays','impressions','reach','مشاهدات','المشاهدات','الظهور','مرات الظهور'.replace(/\s/g,'')]};
+function imDecode(buf){const u=new Uint8Array(buf);let enc='utf-8';if(u[0]===0xFF&&u[1]===0xFE)enc='utf-16le';else if(u[0]===0xFE&&u[1]===0xFF)enc='utf-16be';let t=new TextDecoder(enc).decode(buf);return t.replace(/^\uFEFF/,'');}
+function imParse(text){
+  const first=text.split(/\r?\n/,1)[0]||'';const d=[['\t',(first.match(/\t/g)||[]).length],[';',(first.match(/;/g)||[]).length],[',',(first.match(/,/g)||[]).length]].sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cur='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cur);cur='';}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(x=>x!==''))rows.push(row);row=[];}
+    else cur+=c;}
+  if(cur!==''||row.length){row.push(cur);if(row.some(x=>x!==''))rows.push(row);}
+  return rows;}
+function imNum(v){if(v==null)return 0;const s=String(v).replace(/[,\s٬]/g,'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x));const n=parseFloat(s);return isFinite(n)?n:0;}
+function imMapRows(table){
+  if(table.length<2)return {map:null,rows:[]};
+  const head=table[0].map(imNorm),map={};
+  Object.keys(IM_COLS).forEach(k=>{const names=IM_COLS[k].map(imNorm);let idx=-1;for(const n of names){idx=head.indexOf(n);if(idx>=0)break;}map[k]=idx;});
+  const rows=[];
+  for(let i=1;i<table.length;i++){const r=table[i];let url=map.url>=0?String(r[map.url]||'').trim():'';
+    if(!url&&map.id>=0&&IM.platform==='x'){const id=String(r[map.id]||'').replace(/\D/g,'');if(id)url='https://x.com/i/status/'+id;}
+    if(!url)continue;
+    rows.push({url,likes:map.likes>=0?imNum(r[map.likes]):0,comments:map.comments>=0?imNum(r[map.comments]):0,shares:map.shares>=0?imNum(r[map.shares]):0,views:map.views>=0?imNum(r[map.views]):0});}
+  return {map:{url:map.url>=0||(map.id>=0&&IM.platform==='x'),likes:map.likes>=0,comments:map.comments>=0,shares:map.shares>=0,views:map.views>=0},rows};}
+async function imPick(el){
+  IM.msg='';IM.err='';IM.res=null;IM.rows=null;const f=el.files&&el.files[0];if(!f)return;
+  if(f.size>8*1024*1024){IM.err='الملف أكبر من 8 ميغابايت.';render('platrep');return;}
+  try{const buf=await f.arrayBuffer();const t=imParse(imDecode(buf));const m=imMapRows(t);IM.fname=f.name;IM.map=m.map;IM.rows=m.rows;IM.total=Math.max(0,t.length-1);
+    if(!m.map||!m.map.url)IM.err='لم أجد عمود رابط المنشور في الملف. هذه الملفات لا تحمل الرابط، فلا يمكن مطابقتها بمنشورات الفريق.';
+    else if(!m.rows.length)IM.err='لا توجد صفوف تحمل رابطًا في الملف.';}
+  catch(e){IM.err='تعذّرت قراءة الملف.';}
+  render('platrep');}
+async function imRun(){
+  if(!IM.rows||!IM.rows.length||IM.busy)return;IM.busy=true;IM.err='';IM.msg='';render('platrep');
+  let upd=0,rows=0,miss=[];
+  try{for(let i=0;i<IM.rows.length;i+=500){const {data,error}=await sb.rpc('post_metrics_import',{p_platform:IM.platform,p_rows:IM.rows.slice(i,i+500)});if(error)throw error;upd+=data.updated;rows+=data.rows;miss=miss.concat(data.unmatched_sample||[]);}
+    IM.res={rows,upd,miss:miss.slice(0,10)};IM.msg=`تم: ${upd} منشورًا حُدّث تفاعله من ${rows} صفًا.`;IM.rows=null;PR.data=null;}
+  catch(e){IM.err=(e&&e.message)||'تعذّر الاستيراد.';}
+  IM.busy=false;render('platrep');}
+async function imCheck(){IM.err='';try{const {data,error}=await sb.functions.invoke('platform-sync',{body:{check:true}});if(error)throw error;IM.cfg=data.configured;}catch(e){IM.err='تعذّر فحص الربط.';}render('platrep');}
+async function imSync(){IM.busy=true;IM.err='';IM.msg='';render('platrep');
+  try{const {data,error}=await sb.functions.invoke('platform-sync',{body:{}});if(error)throw error;IM.cfg=data.configured;const r=data.results||{};const parts=Object.keys(r).map(k=>r[k].error?`${k}: خطأ (${r[k].error})`:`${k}: ${r[k].updated} من ${r[k].rows}`);IM.msg=parts.length?'المزامنة: '+parts.join(' · '):'لا توجد منصة مربوطة بعد.';PR.data=null;}
+  catch(e){IM.err='تعذّرت المزامنة.';}
+  IM.busy=false;render('platrep');}
+function imCard(){
+  const how=IM_HOW[IM.platform]||'';
+  const chip=(ok,l)=>`<span class="chip" style="${ok?'':'opacity:.6'}">${ok?'✅':'⬜'} ${l}</span>`;
+  const m=IM.map;
+  return `<div class="card" style="border-right:3px solid var(--gold)"><h3>🔌 ربط المنصات ببيانات حقيقية</h3>
+   <div class="foot" style="margin-bottom:8px">طريقتان: استيراد ملف التحليلات الرسمي من المنصة (يعمل الآن)، أو مزامنة API (بعد وضع مفاتيح المنصة في أسرار Supabase). في الحالتين يُحدَّث تفاعل منشورات الفريق المسجَّلة بروابطها، فتتغير لوحة الأداء والتقارير من أرقام المنصة نفسها.</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <select class="inp" style="width:auto" onchange="IM.platform=this.value;IM.rows=null;IM.err='';IM.msg='';render('platrep')">${IM_PLATS.map(p=>`<option value="${p[0]}" ${p[0]===IM.platform?'selected':''}>${p[1]}</option>`).join('')}</select>
+    <input type="file" accept=".csv,.tsv,.txt" onchange="imPick(this)">
+    ${IM.rows&&IM.rows.length?`<button class="btn" ${IM.busy?'disabled':''} onclick="imRun()">${IM.busy?'⏳ يستورد...':'استيراد '+IM.rows.length+' صفًا'}</button>`:''}
+   </div>
+   <div class="foot" style="margin-top:6px">${how}</div>
+   ${m?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${chip(m.url,'الرابط')}${chip(m.likes,'إعجابات')}${chip(m.comments,'تعليقات')}${chip(m.shares,'مشاركات')}${chip(m.views,'مشاهدات')}<span class="foot">${ctEsc(IM.fname)} · ${IM.total} صفًا</span></div>`:''}
+   ${IM.msg?`<div class="insight" style="margin-top:8px;border-right-color:var(--good)">${ctEsc(IM.msg)}</div>`:''}
+   ${IM.res&&IM.res.rows>IM.res.upd?`<div class="foot" style="margin-top:6px">${IM.res.rows-IM.res.upd} صفًا لم يطابق منشورًا مسجَّلًا (نشرته الصفحة ولم يسجّله أحد من الفريق). مثال: ${IM.res.miss.slice(0,3).map(u=>`<span dir="ltr">${ctEsc(u)}</span>`).join(' · ')}</div>`:''}
+   ${IM.err?`<div class="insight" style="margin-top:8px;border-right-color:var(--crit)">${ctEsc(IM.err)}</div>`:''}
+   <hr style="border:0;border-top:1px solid var(--ring);margin:12px 0">
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b>مزامنة API</b>
+    <button class="btn gh" ${IM.busy?'disabled':''} onclick="imCheck()">فحص الربط</button>
+    <button class="btn" ${IM.busy?'disabled':''} onclick="imSync()">مزامنة الآن</button>
+    ${IM.cfg?`${chip(IM.cfg.x,'X')}${chip(IM.cfg.instagram,'إنستغرام')}`:''}</div>
+   <div class="foot" style="margin-top:6px">المطلوب للمزامنة: X يحتاج X_BEARER_TOKEN وX_USER_ID، وإنستغرام يحتاج IG_ACCESS_TOKEN وIG_USER_ID (حساب أعمال مربوط بصفحة فيسبوك). تُضاف في Supabase ثم Edge Functions ثم Secrets، ولا تُكتب في الدردشة.</div>
+  </div>`;}
+(function(){const _p=pages.platrep.h;pages.platrep.h=function(){return imCard()+_p();};})();
+
 document.getElementById('lemail').addEventListener('keydown',ev=>{if(ev.key==='Enter')sendMagicLink();});
 </script>
 </body>
